@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 #
-# Restores the factory partition table of the SM-T580, so that the stock
+# Restores the factory partition table of the SM-T585, so that the stock
 # firmware or LineageOS 21 can be installed again. Runs in LineageOS
 # Recovery or TWRP (no awk in the former).
 #
@@ -28,10 +28,10 @@ step() { ui "- $*"; }
 first() { echo "$1"; }
 
 rm -rf "$T"; mkdir -p "$T"; : > "$LOG"
-ui "gtaxlwifi: back to the factory partition table"
+ui "gtaxllte: back to the factory partition table"
 
-[ "$(getprop ro.product.device)" = gtaxlwifi ] || [ "$(getprop ro.build.product)" = gtaxlwifi ] \
-	|| die "this zip is for gtaxlwifi (SM-T580) only"
+[ "$(getprop ro.product.device)" = gtaxllte ] || [ "$(getprop ro.build.product)" = gtaxllte ] \
+	|| die "this zip is for gtaxllte (SM-T585) only"
 case "$(first $(df "$ZIP" 2>/dev/null | tail -1))" in
 	/dev/block/mmcblk0*|*/by-name/*) die "the zip is on internal storage: use adb sideload or a microSD card" ;;
 esac
@@ -54,7 +54,7 @@ STATUS=$("$T/gtaxl/gtaxl-gpt" status "$T/gpt.bin" "$SECTORS"); RC=$?
 ui "Partition table: $STATUS"
 case $RC in
 0)	ui "Already the factory table: nothing to do."; exit 0 ;;
-3|4)	;;
+3)	;;
 *)	die "partition table not recognised, nothing written" ;;
 esac
 
@@ -72,8 +72,8 @@ fi
 
 # Erase the install image markers first, so that an interrupted revert
 # cannot leave a factory table that still looks installed: the liblp
-# metadata at the start of SYSTEM and the start of "boot" in both layouts.
-for lba in 507904 8003584 6912000; do
+# metadata at the start of SYSTEM and the start of vbmeta.
+for lba in 507904 8013824; do
 	dd if=/dev/zero of=$DISK bs=512 seek=$lba count=2048 2>>"$LOG" || die "erasing the install image at LBA $lba"
 done
 sync
@@ -96,11 +96,11 @@ printf '%s 0 0\n' system product system_ext vendor vendor_dlkm system_dlkm > $T/
 blockdev --rereadpt $DISK 2>>"$LOG" \
 	|| die "the kernel did not reread the table. The factory table is written and the tablet is safe: reboot to the recovery; USERDATA is formatted by the next install"
 sleep 2
-[ ! -e /sys/class/block/mmcblk0p23 ] && [ "$(cat /sys/class/block/mmcblk0p22/start)" = 8003584 ] \
+[ ! -e /sys/class/block/mmcblk0p24 ] && [ "$(cat /sys/class/block/mmcblk0p23/start)" = 8013824 ] \
 	|| die "the kernel still sees the old partitions: reboot to the recovery before installing anything"
 
-step "USERDATA (p22): ext4, all data erased"
-mke2fs -F -t ext4 ${DISK}p22 >>"$LOG" 2>&1 || die "mke2fs USERDATA"
+step "USERDATA (p23): ext4, all data erased"
+mke2fs -F -t ext4 ${DISK}p23 >>"$LOG" 2>&1 || die "mke2fs USERDATA"
 
 sync
 ui ""

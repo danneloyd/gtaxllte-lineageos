@@ -3,43 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/*
- * gtaxl-gpt: computes the GPT of gtaxlwifi (SM-T580) to go from the factory
- * layout to the Android layout and back.
- *
- * The Android layout turns SYSTEM into "super" and adds vbmeta, metadata
- * and misc as p23-p25 at the start of the old USERDATA area, which starts
- * later. p1-p18, CACHE and HIDDEN keep their factory names and LBAs.
- *
- * V1 is an older layout with a smaller super and the added partitions at
- * the end of SYSTEM; it is recognised, migrated and reverted. V2 is the
- * current one with p23 named "boot", from the U-Boot days: migrating it
- * only renames p23, nothing moves.
- *
- * A table changed from SYSTEM onwards by another ROM (a treble layout, say)
- * is migrated too, when p1-p18 are exactly as shipped and every other entry
- * has Samsung's type and lies between the start of SYSTEM and the end of the
- * disk: p19-p22 are rebuilt as shipped, USERDATA up to the last LBA those
- * entries used, the rest is cleared, then the factory migration follows.
- * Everything from SYSTEM onwards is erased by the install anyway.
- *
- * Works on files only: reads the primary GPT (LBA 1-33) and writes a new
- * primary and backup. The caller writes them to the disk.
- *
- *   gtaxl-gpt status  <primary.bin> <disk-sectors>
- *   gtaxl-gpt migrate <primary.bin> <disk-sectors> <new-primary> <new-backup>
- *   gtaxl-gpt revert  <primary.bin> <disk-sectors> <new-primary> <new-backup>
- *
- * `status` prints "factory" (exit 0), "migrated" (exit 3), "migrated-v1"
- * (exit 4), "migrated-v2" (exit 5), "changed-from-system" (exit 6) or why
- * the table is not recognised (exit 1). `migrate` accepts a factory, v1, v2
- * or changed-from-system table and writes v3, `revert` accepts v3, v2 or v1.
- *
- * The table keeps Samsung's signatures: HeaderSize 512, disk GUID
- * "ANDROID MMC DISK", every entry GUID "ANDROID " + the first 8 characters of
- * its name, the same type GUID for all entries. The backup goes at LBA
- * <disk-sectors> - 33: entry array first, then the header.
- */
+/* SM-T585 rev06 only. Preserve CP_DEBUG and accept only known layouts. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,9 +21,8 @@ static const char DISK_GUID[16] = "ANDROID MMC DISK";
 
 struct part { const char *name; uint64_t first, last; };
 
-/* p1-p22 as shipped. USERDATA's last LBA depends on the chip capacity and
- * is not checked. */
-static const struct part FACTORY[22] = {
+/* p1-p23 as shipped. Only the tested 16 GB geometry is supported. */
+static const struct part FACTORY[23] = {
 	{"BOTA0", 8192, 16383},        {"BOTA1", 16384, 24575},
 	{"EFS", 24576, 65535},         {"CPEFS", 65536, 81919},
 	{"m9kefs1", 81920, 90111},     {"m9kefs2", 90112, 98303},
@@ -70,29 +33,17 @@ static const struct part FACTORY[22] = {
 	{"DNT", 473088, 475135},       {"PERSISTENT", 475136, 476159},
 	{"PERSDATA", 476160, 500735},  {"RESERVED2", 500736, 507903},
 	{"SYSTEM", 507904, 7471103},   {"CACHE", 7471104, 7880703},
-	{"HIDDEN", 7880704, 8003583},  {"USERDATA", 8003584, 0},
+	{"HIDDEN", 7880704, 8003583},  {"CP_DEBUG", 8003584, 8013823},
+	{"USERDATA", 8013824, 30763007},
 };
 
-/* 19 becomes super (from the start of the old SYSTEM), 23-25 are added and
- * 22 (USERDATA) may start later. v2 and v3: super is all of the old SYSTEM,
- * then p23 (128 MiB), metadata and misc where USERDATA started. */
-#define FIRST_ADDED 23
+#define FIRST_ADDED 24
 #define N_ADDED 3
 struct layout { uint64_t super_last, userdata_first; struct part added[N_ADDED]; };
-static const struct layout V1 = {6911999, 8003584, {
-	{"boot", 6912000, 7436287},
-	{"metadata", 7436288, 7469055},
-	{"misc", 7469056, 7471103},
-}};
-static const struct layout V2 = {7471103, 8300544, {
-	{"boot", 8003584, 8265727},
-	{"metadata", 8265728, 8298495},
-	{"misc", 8298496, 8300543},
-}};
-static const struct layout V3 = {7471103, 8300544, {
-	{"vbmeta", 8003584, 8265727},
-	{"metadata", 8265728, 8298495},
-	{"misc", 8298496, 8300543},
+static const struct layout V3 = {7471103, 8310784, {
+	{"vbmeta", 8013824, 8275967},
+	{"metadata", 8275968, 8308735},
+	{"misc", 8308736, 8310783},
 }};
 
 static uint32_t crc_table[256];
@@ -202,27 +153,27 @@ static int empty_from(uint8_t *t, int from)
 static int is_factory(uint8_t *t, uint64_t disk)
 {
 	if (!header_ok(t, disk)) return 0;
-	for (int n = 1; n <= 22; n++)
+	for (int n = 1; n <= 23; n++)
 		if (!factory_entry_ok(t, n)) return 0;
-	uint64_t u = le64(entry(t, 22) + 40);
-	if (u < 8003584 || u > disk - 34) return fail("USERDATA runs past the disk");
-	return empty_from(t, 23);
+	uint64_t u = le64(entry(t, 23) + 40);
+	if (u < 8013824 || u > disk - 34) return fail("USERDATA runs past the disk");
+	return empty_from(t, 24);
 }
 
 static int is_layout(uint8_t *t, uint64_t disk, const struct layout *l)
 {
 	if (!header_ok(t, disk)) return 0;
-	for (int n = 1; n <= 22; n++) {
+	for (int n = 1; n <= 23; n++) {
 		uint8_t *e = entry(t, n);
 		if (n == 19) {
 			if (!name_is(e, "super") || le64(e + 32) != 507904 ||
 			    le64(e + 40) != l->super_last)
 				return fail("p19 is not super");
-		} else if (n == 22) {
+		} else if (n == 23) {
 			if (memcmp(e, TYPE_GUID, 16) || !name_is(e, "USERDATA") ||
 			    le64(e + 32) != l->userdata_first)
-				return fail("p22 is not USERDATA where the layout puts it");
-			if (le64(e + 40) <= l->userdata_first || le64(e + 40) > disk - 34)
+				return fail("p23 is not USERDATA where the layout puts it");
+			if (le64(e + 40) != FACTORY[22].last)
 				return fail("USERDATA runs past the disk");
 		} else if (!factory_entry_ok(t, n)) {
 			return 0;
@@ -232,35 +183,9 @@ static int is_layout(uint8_t *t, uint64_t disk, const struct layout *l)
 		uint8_t *e = entry(t, FIRST_ADDED + i);
 		if (!name_is(e, l->added[i].name) || le64(e + 32) != l->added[i].first ||
 		    le64(e + 40) != l->added[i].last)
-			return fail("p23-p25 are not the layout's partitions");
+			return fail("p24-p26 are not the layout's partitions");
 	}
 	return empty_from(t, FIRST_ADDED + N_ADDED);
-}
-
-/* p1-p18 as shipped, every used entry from p19 with Samsung's type between
- * the start of SYSTEM and the last usable LBA. Returns the last LBA used
- * from p19 onwards, 0 if the table does not qualify. */
-static uint64_t changed_from_system(uint8_t *t, uint64_t disk)
-{
-	if (!header_ok(t, disk)) return 0;
-	for (int n = 1; n <= 18; n++)
-		if (!factory_entry_ok(t, n)) return 0;
-	uint64_t end = 0;
-	for (int n = 19; n <= N_ENTRIES; n++) {
-		uint8_t *e = entry(t, n);
-		int used = 0;
-		for (int i = 0; i < ENTRY_SIZE; i++)
-			used |= e[i];
-		if (!used) continue;
-		uint64_t first = le64(e + 32), last = le64(e + 40);
-		if (memcmp(e, TYPE_GUID, 16)) { fail("an entry from p19 has another type"); return 0; }
-		if (first < FACTORY[18].first) { fail("an entry from p19 starts before SYSTEM"); return 0; }
-		if (last < first) { fail("an entry from p19 ends before it starts"); return 0; }
-		if (last > disk - 34) { fail("an entry from p19 runs past the disk"); return 0; }
-		if (last > end) end = last;
-	}
-	if (end <= V3.userdata_first) { fail("no entry from p19 reaches past the new USERDATA start"); return 0; }
-	return end;
 }
 
 /* recompute the primary's CRCs and derive the backup from it */
@@ -280,44 +205,25 @@ static void finish(uint8_t *p, uint8_t *b, uint64_t disk)
 	put32(h + 16, crc32(h, SECTOR));
 }
 
-/* from a factory or v1 table */
+/* from a factory table */
 static void migrate(uint8_t *t)
 {
 	uint8_t *e = entry(t, 19);
 	set_name(e, "super");
 	set_guid(e, "super");
 	put64(e + 40, V3.super_last);
-	put64(entry(t, 22) + 32, V3.userdata_first);
+	put64(entry(t, 23) + 32, V3.userdata_first);
 	for (int i = 0; i < N_ADDED; i++)
 		new_entry(entry(t, FIRST_ADDED + i), &V3.added[i]);
 }
 
-/* from a changed-from-system table: p19-p22 as shipped, USERDATA up to
- * `end`, nothing after them */
-static void rebuild(uint8_t *t, uint64_t end)
-{
-	memset(entry(t, 19), 0, (N_ENTRIES - 18) * ENTRY_SIZE);
-	for (int n = 19; n <= 22; n++)
-		new_entry(entry(t, n), &FACTORY[n - 1]);
-	put64(entry(t, 22) + 40, end);
-}
-
-/* from a v2 table: same LBAs, p23 renamed */
-static void rename_v2(uint8_t *t)
-{
-	uint8_t *e = entry(t, FIRST_ADDED);
-	set_name(e, V3.added[0].name);
-	set_guid(e, V3.added[0].name);
-}
-
-/* from a v1, v2 or v3 table */
 static void revert(uint8_t *t)
 {
 	uint8_t *e = entry(t, 19);
 	set_name(e, "SYSTEM");
 	set_guid(e, "SYSTEM");
 	put64(e + 40, FACTORY[18].last);
-	put64(entry(t, 22) + 32, FACTORY[21].first);
+	put64(entry(t, 23) + 32, FACTORY[22].first);
 	memset(entry(t, FIRST_ADDED), 0, N_ADDED * ENTRY_SIZE);
 }
 
@@ -350,52 +256,25 @@ int main(int argc, char **argv)
 	crc_init();
 	if (argc < 4) goto usage;
 	uint64_t disk = strtoull(argv[3], NULL, 10);
-	if (disk < V3.userdata_first + 34) { fprintf(stderr, "invalid disk sector count\n"); return 2; }
+	if (disk != 30777344) { fprintf(stderr, "invalid disk sector count\n"); return 2; }
 	if (!read_table(argv[2], t)) return 2;
 
 	int fac = is_factory(t, disk);
 	const char *why_not_factory = reason;
 	int mig = is_layout(t, disk, &V3);
 	const char *why_not_migrated = reason;
-	int v1 = is_layout(t, disk, &V1);
-	const char *why_not_v1 = reason;
-	int v2 = is_layout(t, disk, &V2);
-	const char *why_not_v2 = reason;
-	uint64_t end = changed_from_system(t, disk);
-	const char *why_not_changed = reason;
-
 	if (!strcmp(argv[1], "status") && argc == 4) {
 		if (fac) { puts("factory"); return 0; }
 		if (mig) { puts("migrated"); return 3; }
-		if (v1) { puts("migrated-v1"); return 4; }
-		if (v2) { puts("migrated-v2"); return 5; }
-		if (end) { puts("changed-from-system"); return 6; }
-		printf("unknown: as factory, %s; as migrated, %s; as v1, %s; as v2, %s; "
-		       "as changed from SYSTEM, %s\n", why_not_factory, why_not_migrated,
-		       why_not_v1, why_not_v2, why_not_changed);
+		printf("unknown: %s / %s\n", why_not_factory, why_not_migrated);
 		return 1;
 	}
 	if (argc != 6) goto usage;
 	if (!strcmp(argv[1], "migrate")) {
-		if (v2) {
-			rename_v2(t);
-		} else if (fac || v1) {
-			migrate(t);
-		} else if (end && !mig) {
-			rebuild(t, end);
-			migrate(t);
-		} else {
-			fprintf(stderr, "neither the factory table (%s) nor v1 (%s) nor v2 (%s) "
-				"nor changed from SYSTEM (%s)\n", why_not_factory, why_not_v1,
-				why_not_v2, mig ? "already migrated" : why_not_changed);
-			return 1;
-		}
+		if (!fac) return 1;
+		migrate(t);
 	} else if (!strcmp(argv[1], "revert")) {
-		if (!mig && !v1 && !v2) {
-			fprintf(stderr, "not a migrated table: %s; as v1, %s; as v2, %s\n",
-				why_not_migrated, why_not_v1, why_not_v2);
-			return 1;
-		}
+		if (!mig) return 1;
 		revert(t);
 	} else {
 		goto usage;

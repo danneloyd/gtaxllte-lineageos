@@ -1,3 +1,3 @@
 # LineageOS 24.0 for SM-T585 (gtaxllte)
 
-Experimental source port. Copy local_manifests/gtaxllte.xml into .repo/local_manifests in a LineageOS 24.0 checkout. See the [device tree and port status](https://github.com/danneloyd/android_device_samsung_gtaxllte). The upstream build-release, repartition and revert tools target SM-T580. Do not run these on SM-T585. No installable release is available.
+Experimental source port. Copy local_manifests/gtaxllte.xml into .repo/local_manifests in a LineageOS 24.0 checkout. See the [device tree and port status](https://github.com/danneloyd/android_device_samsung_gtaxllte). The experimental partition tools target only the tested SM-T585 rev06 geometry (30,777,344 sectors). The offline migration preserves CP_DEBUG at p22, moves USERDATA to sector 8,310,784 on p23 and adds vbmeta, metadata and misc as p24–p26. Reverting the table does not restore user files. Do not flash these tools yet. No installable release is available.
