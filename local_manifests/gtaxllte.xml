@@ -2,9 +2,11 @@
 <manifest>
   <!-- This device -->
   <project path="device/samsung/gtaxllte" name="danneloyd/android_device_samsung_gtaxllte"
+           remote="github" revision="bringup/kepler-sipc" />
+  <project path="hardware/samsung" name="LineageOS/android_hardware_samsung"
            remote="github" revision="lineage-24.0" />
   <project path="kernel/mainline/exynos7870-mainline" name="alessandro-fontana/linux-exynos7870"
-           remote="github" revision="gtaxlwifi/7.3" clone-depth="1" />
+           remote="github" revision="405038d55f42f9389d614bd2060851ac3561141e" upstream="gtaxlwifi/7.3" clone-depth="1" />
   <project path="external/gtaxl-loader" name="alessandro-fontana/android_external_gtaxl-loader"
            remote="github" revision="lineage-24.0" />
 

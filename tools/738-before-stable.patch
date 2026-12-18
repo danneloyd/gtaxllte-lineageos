@@ -1,0 +1,18 @@
+--- a/fs/fs_struct.c
++++ b/fs/fs_struct.c
+@@ -188,2 +187,0 @@
+-	bool shared;
+-
+@@ -196,12 +193,0 @@
+-		return;
+-	/*
+-	 * Other threads of PID 1, created with CLONE_FS before the switch,
+-	 * may still use it: Android's init starts its property service
+-	 * threads before it unshares its mount namespace. The state is not
+-	 * stale for them, so leave it alone. The global pointer holds one
+-	 * reference of its own.
+-	 */
+-	read_seqlock_excl(&old_fs->seq);
+-	shared = old_fs->users > 1;
+-	read_sequnlock_excl(&old_fs->seq);
+-	if (shared)
