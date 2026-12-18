@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
   <!-- This device -->
-  <project path="device/samsung/gtaxlwifi" name="alessandro-fontana/android_device_samsung_gtaxlwifi"
+  <project path="device/samsung/gtaxllte" name="danneloyd/android_device_samsung_gtaxllte"
            remote="github" revision="lineage-24.0" />
   <project path="kernel/mainline/exynos7870-mainline" name="alessandro-fontana/linux-exynos7870"
            remote="github" revision="gtaxlwifi/7.3" clone-depth="1" />
