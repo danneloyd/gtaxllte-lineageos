@@ -1,49 +1,52 @@
-# Install LineageOS 24.0 on SM-T585
+# Install LineageOS 24.0 · SM-T585 LTE
 
 > [!WARNING]
-> Only the **Galaxy Tab A 10.1 (2016) LTE, SM-T585, rev06, 16 GB** was used for development. Stop if your hardware or current layout is different or uncertain. First installation erases internal data and changes the partition table. Keep an off-device backup, including your own EFS, and matching Samsung firmware for recovery. Flash at your own risk.
+> Flash at your own risk. I am not responsible for damage or data loss.
 
-Use the [signed release files](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) together. Verify them against SHA256SUMS before flashing. Use a charged tablet, a reliable data cable and [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools). On Windows install the Samsung USB driver and run adb from the platform-tools folder.
+**Tested hardware** · Samsung Galaxy Tab A 10.1 (2016) LTE · SM-T585 · rev06 · 16 GB
 
-## Choose your starting point
+[Download release files](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools)
 
-- **Original SM-T585 layout** → steps 1–3.
-- **Already on this port's V3 layout with different signing keys** → step 1, then **Factory reset → Format data / factory reset** in the new recovery, then step 3. Skip repartitioning.
-- **Already on a signed release from this project** → use Settings → System → Updater when a newer release is available. For manual updates use step 3 only. Back up first.
-- **Any other partition layout** → stop. Do not mix migration tools from other ROMs.
+## Already running a signed build?
 
-## 1. Install the matching Lineage Recovery
+Open **Settings → System → Updater**. For a manual update, follow step 3 only.
 
-Enable OEM unlocking in Developer options and ensure custom images are allowed. Power off. Hold **Volume Down + Home + Power**, then confirm Download Mode with **Volume Up**.
+## First installation
 
-Choose one method. On Windows load `gtaxllte-odin-AP.tar.md5` in Odin's **AP** slot. Leave **Re-Partition off**, use no PIT and start the flash. Alternatively flash both raw images with Heimdall on Linux.
+**Back up your files and EFS. This wipes internal storage.** Use only the model and layout listed here. Keep the ZIPs on your computer. Open a terminal in the platform-tools folder with the ZIPs. In Windows PowerShell use `.\adb` instead of `adb`.
 
-```sh
-heimdall flash --BOOT gtaxllte-boot.img --RECOVERY gtaxllte-recovery.img
-```
+### 1. Flash Lineage Recovery
 
-Boot straight to recovery with **Volume Up + Home + Power** at restart. Confirm you see Lineage Recovery. Use this recovery for signature checks and OTA. Samsung factory recovery cannot install this ROM. Other recoveries, including TWRP, have not been verified with this signed package.
+Enable **OEM unlocking** in Developer options. Power off, then hold **Volume Down + Home + Power** and confirm with **Volume Up**. Connect USB.
 
-## 2. Convert the original partition table once
+- **Windows** — Install the Samsung USB driver. In Odin select `gtaxllte-odin-AP.tar.md5` under **AP**, leave **Re-Partition** off and click **Start**.
+- **Linux** — Run `heimdall flash --BOOT gtaxllte-boot.img --RECOVERY gtaxllte-recovery.img`.
 
-In recovery select **Apply update → Apply from ADB**, then run on the computer
+At restart, hold **Volume Up + Home + Power** to enter Lineage Recovery.
+
+### 2. Prepare storage once
+
+- **Original Samsung layout** — Select **Apply update → Apply from ADB**, then run the command below.
+- **Already on this port’s V3 layout with different keys** — Choose **Factory reset → Format data / factory reset**, then skip to step 3.
+- **Other or unknown layout** — Stop here.
 
 ```sh
 adb sideload gtaxllte-repartition.zip
 ```
 
-This creates super, vbmeta, metadata and misc. Wait for success on the tablet. On any failure stop and save the recovery log. Do not repeat the conversion blindly.
+### 3. Install the ROM
 
-## 3. Install Android
-
-Choose **Apply update → Apply from ADB** again and run
+Choose **Apply update → Apply from ADB** and run
 
 ```sh
 adb sideload lineage-24.0-20261219-UNOFFICIAL-gtaxllte.zip
 ```
 
-For a newer release substitute its ZIP name. Never bypass signature errors. After recovery reports success choose **Reboot system now**. First boot takes longer than usual.
+Use the matching filename for newer builds. Stop on installation or signature errors. After success choose **Reboot system now**.
 
-## Return to Samsung firmware
+<details>
+<summary>Return to Samsung firmware</summary>
 
-Back up first. From this port's V3 layout sideload `gtaxllte-revert-to-factory.zip` in the matching recovery. **This wipes data and restores the partition layout only.** After success enter Download Mode and perform a full clean Odin flash of the correct SM-T585 firmware. Do not boot Android between those steps.
+Back up first. On this port’s V3 layout, sideload `gtaxllte-revert-to-factory.zip` in Lineage Recovery. This wipes data and restores the original partition table. Enter Download Mode immediately after success and flash the full SM-T585 stock firmware with Odin.
+
+</details>
