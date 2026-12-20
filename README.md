@@ -4,36 +4,18 @@
 
 [Download the signed build](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
 
-> [!WARNING]
-> Developed on **SM-T585 LTE, rev06, 16 GB** only. The first install changes the partition table and erases internal data. Back up before starting. Do not flash on the SM-T580, S Pen variants, or an unknown layout. You accept the risk of data loss or damage.
+## Get started
 
-## Hardware status
+Use the [installation guide](docs/INSTALL.md) to choose the right files for your tablet. The release includes the ROM, matching Lineage Recovery, Odin package and partition tools.
 
-Based on testing during development on a physical tablet. The first release-signed package has been checked offline and awaits a clean-install report.
-
-| Component | Status | Notes |
-| --- | --- | --- |
-| Boot, display and touch | ✅ Working | Setup wizard, launcher and touch input |
-| Internal storage | ✅ Working | Device-specific dynamic partition layout |
-| Wi-Fi | ✅ Working | Setup and internet access |
-| SIM, LTE and SMS | ✅ Working | SIM PIN, mobile data and texting tested with modem autostart |
-| Voice calls | 🟡 Partial | Operator audio heard, occasional clicks. Two-way audio, Bluetooth calls and VoLTE need separate testing |
-| Vibration | ✅ Working | Android haptics and motor confirmed |
-| Flashlight | ✅ Working | Tested during kernel bring-up |
-| GPS / GNSS | 🟡 Partial | Samsung Kepler service starts. No confirmed outdoor satellite fix yet |
-| Bluetooth, cameras, audio recording, sensors | ⚪ Unverified | Need separate reports on the LTE release |
-| microSD and USB | 🟡 Partial | Recovery card access and ADB tested. Android hot-plug and OTG need confirmation |
-| Updater | 🟡 Configured | Full ZIP feed on GitHub. Upgrade between two signed releases still pending |
-
-For bug reports include the build date, hardware revision, steps and expected result. Remove personal data, location, SIM identifiers and serial numbers from logs.
-
-## Installation and updates
-
-Start with the [installation guide](docs/INSTALL.md). Use the matching Lineage Recovery. Download the partition converter **only for the original layout**. Returning to Samsung firmware requires restoring the layout first.
-
-Future signed builds use **Settings → System → Updater** and the [GitHub feed](ota/585.json). The current version will not offer itself as an update. This project is independent of official LineageOS releases.
+For future updates open **Settings → System → Updater**. [OTA feed](ota/585.json)
 
 ## Sources and thanks
+
+Built on [Alessandro Fontana’s SM-T580 port](https://github.com/alessandro-fontana/gtaxlwifi-lineageos) and the work of [LineageOS](https://github.com/LineageOS) and [Exynos7870-labs](https://github.com/Exynos7870-labs).
+
+<details>
+<summary>Full credits and source links</summary>
 
 - [LineageOS](https://github.com/LineageOS/android), [AOSP](https://source.android.com/), the [Linux stable maintainers](https://www.kernel.org/), Mesa and the wider mainline Android community for the operating system, recovery, Updater, kernel and graphics stack.
 - **Alessandro Fontana** for the [original SM-T580 project](https://github.com/alessandro-fontana/gtaxlwifi-lineageos), [device tree](https://github.com/alessandro-fontana/android_device_samsung_gtaxlwifi), [kernel](https://github.com/alessandro-fontana/linux-exynos7870), [loader](https://github.com/alessandro-fontana/android_external_gtaxl-loader), [libcamera](https://github.com/alessandro-fontana/android_external_libcamera), partition tools and Android patches.
@@ -43,3 +25,5 @@ Future signed builds use **Settings → System → Updater** and the [GitHub fee
 - **danneloyd** for LTE integration, hardware testing and releases, with AI-assisted development.
 
 Samsung, Qualcomm and Google retain rights to their respective proprietary components. See the [binary inventory and hashes](https://github.com/danneloyd/android_device_samsung_gtaxllte/blob/lineage-24.0/proprietary-files.txt), [project manifest](local_manifests/gtaxllte.xml) and [patches](patches). Original source licenses apply.
+
+</details>
