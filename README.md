@@ -2,13 +2,7 @@
 
 **Samsung SM-T585** · `gtaxllte` · Android 17 · Linux 7.3.9 · Unofficial
 
-[Download the signed build](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
-
-## Get started
-
-Use the [installation guide](docs/INSTALL.md) to choose the right files for your tablet. The release includes the ROM, matching Lineage Recovery, Odin package and partition tools.
-
-For future updates open **Settings → System → Updater**. [OTA feed](ota/585.json)
+[Download](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
 
 ## Sources and thanks
 

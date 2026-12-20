@@ -1,52 +1,47 @@
 # Install LineageOS 24.0 · SM-T585 LTE
 
-> [!WARNING]
-> Flash at your own risk. I am not responsible for damage or data loss.
+Tested on **rev06 · 16 GB**. Already using this signed release? Update via **Settings → System → Updater**.
 
-**Tested hardware** · Samsung Galaxy Tab A 10.1 (2016) LTE · SM-T585 · rev06 · 16 GB
+> First installation erases internal storage. Back up your data and EFS. Flash at your own risk. I am not responsible for damage or data loss.
 
-[Download release files](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Android Platform Tools](https://developer.android.com/tools/releases/platform-tools)
+## 1. Install recovery
 
-## Already running a signed build?
+Enable **OEM unlocking**. Power off, hold **Volume Down + Home + Power**, then press **Volume Up**. Connect USB.
 
-Open **Settings → System → Updater**. For a manual update, follow step 3 only.
+In Odin, load [the AP package](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/gtaxllte-odin-AP.tar.md5) under **AP**. Leave **Re-Partition** off and click **Start**.
 
-## First installation
+<details>
+<summary>Linux · Heimdall instead of Odin</summary>
 
-**Back up your files and EFS. This wipes internal storage.** Use only the model and layout listed here. Keep the ZIPs on your computer. Open a terminal in the platform-tools folder with the ZIPs. In Windows PowerShell use `.\adb` instead of `adb`.
+Download [boot](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/gtaxllte-boot.img) and [recovery](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/gtaxllte-recovery.img), then run
 
-### 1. Flash Lineage Recovery
+```sh
+heimdall flash --BOOT gtaxllte-boot.img --RECOVERY gtaxllte-recovery.img
+```
 
-Enable **OEM unlocking** in Developer options. Power off, then hold **Volume Down + Home + Power** and confirm with **Volume Up**. Connect USB.
-
-- **Windows** — Install the Samsung USB driver. In Odin select `gtaxllte-odin-AP.tar.md5` under **AP**, leave **Re-Partition** off and click **Start**.
-- **Linux** — Run `heimdall flash --BOOT gtaxllte-boot.img --RECOVERY gtaxllte-recovery.img`.
+</details>
 
 At restart, hold **Volume Up + Home + Power** to enter Lineage Recovery.
 
-### 2. Prepare storage once
+## 2. Install the ROM
 
-- **Original Samsung layout** — Select **Apply update → Apply from ADB**, then run the command below.
-- **Already on this port’s V3 layout with different keys** — Choose **Factory reset → Format data / factory reset**, then skip to step 3.
-- **Other or unknown layout** — Stop here.
+Download the [ROM](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/lineage-24.0-20261219-UNOFFICIAL-gtaxllte.zip) and [partition tool](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/gtaxllte-repartition.zip) into [Platform Tools](https://developer.android.com/tools/releases/platform-tools). Open a terminal there (Command Prompt on Windows).
+
+**Original Samsung layout only.** Stop if the layout is unknown. Select **Apply update → Apply from ADB** before each command. Continue only after success.
 
 ```sh
 adb sideload gtaxllte-repartition.zip
 ```
 
-### 3. Install the ROM
-
-Choose **Apply update → Apply from ADB** and run
-
 ```sh
 adb sideload lineage-24.0-20261219-UNOFFICIAL-gtaxllte.zip
 ```
 
-Use the matching filename for newer builds. Stop on installation or signature errors. After success choose **Reboot system now**.
+Select **Reboot system now**.
 
 <details>
 <summary>Return to Samsung firmware</summary>
 
-Back up first. On this port’s V3 layout, sideload `gtaxllte-revert-to-factory.zip` in Lineage Recovery. This wipes data and restores the original partition table. Enter Download Mode immediately after success and flash the full SM-T585 stock firmware with Odin.
+On this port’s V3 layout, sideload the [restore tool](https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261219/gtaxllte-revert-to-factory.zip). This erases data. Enter Download Mode and perform a full clean SM-T585 firmware flash with Odin.
 
 </details>
