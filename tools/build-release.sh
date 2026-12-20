@@ -67,27 +67,43 @@ LOS=$(sed -n 's/^ro.lineage.build.version=\([0-9]*\)\..*/\1/p' "$OUT/product/etc
 [ -n "$LOS" ] || die "no ro.lineage.build.version in $OUT/product/etc/build.prop"
 INSTALL_ZIP=gtaxllte-los$LOS-install.zip
 
-rm -rf "$R"; mkdir -p "$R"
+mkdir -p "$R"
+[ -z "$(ls -A "$R")" ] || die "use an empty output directory"
 T=$(mktemp -d "${TMPDIR:-/tmp}/gtaxl-release.XXXXXX"); trap 'rm -rf "$T"' EXIT
 
 # as on the wiki's signing page (signing_builds), with this build's keys;
 # PATH and the releasetools come from the tree's host output
 export PATH=$TOP/out/host/linux-x86/bin:$PATH
-( cd "$TOP" && sign_target_files_apks -o -d "$KEYS" "$TF" "$T/signed-target_files.zip" ) \
+K=$(cd "$TOP" && realpath "$KEYS")
+( cd "$T"
+  python3 "$HERE/recovery-cert.py" "$BUILT_DEV" "$TF" "$K/releasekey.x509.pem"
+  zip -q -0 "$TF" --out unsigned.zip BOOTABLE_IMAGES/recovery.img
+)
+args=(-o -d "$K" -k build/make/target/product/security/nfc="$K/nfc")
+for part in vbmeta recovery; do
+    args+=("--avb_${part}_key" "$K/avb.pem" "--avb_${part}_algorithm" SHA256_RSA4096)
+done
+for key in "$K"/com.*.pk8; do
+    name=$(basename "$key" .pk8)
+    args+=(-e "$name.apex=$K/$name" --extra_apex_payload_key "$name.apex=$K/$name.pem")
+done
+( cd "$TOP" && sign_target_files_apks "${args[@]}" "$T/unsigned.zip" "$T/signed-target_files.zip" ) \
 	> "$R/sign.log" 2>&1 || { tail -20 "$R/sign.log" >&2; die "sign_target_files_apks failed, see $R/sign.log"; }
-( cd "$TOP" && ota_from_target_files -k "$KEYS/releasekey" --block --backup=true \
+( cd "$TOP" && ota_from_target_files -k "$KEYS/releasekey" --block \
 	"$T/signed-target_files.zip" "$R/$INSTALL_ZIP" ) \
 	> "$R/ota.log" 2>&1 || { tail -20 "$R/ota.log" >&2; die "ota_from_target_files failed, see $R/ota.log"; }
 unzip -p "$T/signed-target_files.zip" IMAGES/recovery.img > "$R/gtaxllte-recovery.img"
 unzip -p "$T/signed-target_files.zip" IMAGES/boot.img > "$R/gtaxllte-boot.img"
-TOP="$TOP" KEY="$TOP/$KEYS/releasekey" \
+TOP="$TOP" KEY="$K/releasekey" \
 	"$HERE/repartition/repartition-zip.sh" "$R/gtaxllte-repartition.zip" >/dev/null
-TOP="$TOP" KEY="$TOP/$KEYS/releasekey" \
+TOP="$TOP" KEY="$K/releasekey" \
 	"$HERE/revert/revert-zip.sh" "$R/gtaxllte-revert-to-factory.zip" >/dev/null
 
 # Odin: one tar for the AP slot, flashing BOOT and RECOVERY together. Plain
 # .img entries named after the PIT partitions, ustar, and the md5 line Odin
 # checks appended at the end, as in Samsung's own AP_*.tar.md5.
+cmp "$T/BOOTABLE_IMAGES/recovery.img" "$R/gtaxllte-recovery.img"
+for z in "$R"/*.zip; do check_ota_package_signature "$K/releasekey.x509.pem" "$z"; done
 cp "$R/gtaxllte-boot.img" "$T/boot.img"
 cp "$R/gtaxllte-recovery.img" "$T/recovery.img"
 ( cd "$T" && tar -H ustar --owner=0 --group=0 -cf gtaxllte-odin-AP.tar boot.img recovery.img \

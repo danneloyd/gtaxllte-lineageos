@@ -2,7 +2,7 @@
 <manifest>
   <!-- This device -->
   <project path="device/samsung/gtaxllte" name="danneloyd/android_device_samsung_gtaxllte"
-           remote="github" revision="bringup/kepler-sipc" />
+           remote="github" revision="91ad9d2c855e1797ad15fdafe6ef8bc1a272d512" />
   <project path="hardware/samsung" name="LineageOS/android_hardware_samsung"
            remote="github" revision="lineage-24.0" />
   <project path="kernel/mainline/exynos7870-mainline" name="alessandro-fontana/linux-exynos7870"

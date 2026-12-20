@@ -10,6 +10,8 @@ from zipfile import ZipFile
 parser = argparse.ArgumentParser()
 parser.add_argument("zip", type=Path)
 parser.add_argument("tag")
+parser.add_argument("--previous-feed", type=Path,
+                    help="Reject OTA timestamps not newer than the published feed")
 args = parser.parse_args()
 with ZipFile(args.zip) as package:
     meta = dict(line.split("=", 1) for line in
@@ -20,6 +22,12 @@ with ZipFile(args.zip) as package:
         parser.error("Expected a full, non-wiping SM-T585 block OTA")
     if "META-INF/com/google/android/update-binary" not in package.namelist():
         parser.error("Missing recovery installer")
+if args.previous_feed:
+    previous = json.loads(args.previous_feed.read_text(encoding="utf-8"))
+    if not isinstance(previous, list):
+        parser.error("Expected a LineageOS 24 update list")
+    if any(int(item["datetime"]) >= int(meta["post-timestamp"]) for item in previous):
+        parser.error("Build timestamp must be newer than the published OTA")
 with args.zip.open("rb") as stream:
     digest = hashlib.file_digest(stream, "sha256").hexdigest()
 url = "https://github.com/danneloyd/gtaxllte-lineageos/releases/download/"

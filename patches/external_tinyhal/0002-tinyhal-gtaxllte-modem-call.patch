@@ -1,0 +1,187 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: SM-T585 port <gtaxllte@localhost>
+Date: Sun, 20 Dec 2026 06:09:00 +0000
+Subject: [PATCH] tinyhal: route modem calls on boards with named voice streams
+
+---
+diff --git a/audio/audio_hw.c b/audio/audio_hw.c
+--- a/audio/audio_hw.c
++++ b/audio/audio_hw.c
+@@ -100,6 +100,11 @@
+ 
+     pthread_mutex_t lock;
+     bool mic_mute;
++    bool voice_supported, in_call;
++    struct pcm *voice_pcm[2];
++    const struct hw_stream *voice_stream[2];
++    uint32_t voice_out;
++    int voice_level, saved_adc[2];
+     struct config_mgr *cm;
+ 
+     const struct hw_stream *global_stream;
+@@ -360,6 +365,90 @@
+     return 0;
+ }
+ 
++/* The CP carries both directions over IN2. The prepared PCMs only
++ * bring up the RT5659 DAPM paths. No call samples enter this HAL. */
++static int voice_ctl(struct audio_device *a, const char *name, int v)
++{
++    struct mixer_ctl *c = mixer_get_ctl_by_name(get_mixer(a->cm), name);
++    return c ? mixer_ctl_set_value(c, 0, v) : -ENODEV;
++}
++
++static int voice_adc(struct audio_device *a, bool restore)
++{
++    struct mixer_ctl *c = mixer_get_ctl_by_name(get_mixer(a->cm), "STO1 ADC Capture Switch");
++    if (!c || mixer_ctl_get_num_values(c) != 2) return -ENODEV;
++    for (unsigned i = 0; i < 2; i++)
++        if (mixer_ctl_set_value(c, i, restore ? a->saved_adc[i] : !a->mic_mute))
++            return -EIO;
++    return 0;
++}
++
++static void voice_route(struct audio_device *a, uint32_t dev)
++{
++    if (!a->voice_supported || !dev) return;
++    if (dev & AUDIO_DEVICE_OUT_WIRED_HEADSET)
++        a->voice_out = AUDIO_DEVICE_OUT_WIRED_HEADSET;
++    else if (dev & AUDIO_DEVICE_OUT_WIRED_HEADPHONE)
++        a->voice_out = AUDIO_DEVICE_OUT_WIRED_HEADPHONE;
++    else if (dev & (AUDIO_DEVICE_OUT_SPEAKER | AUDIO_DEVICE_OUT_EARPIECE))
++        a->voice_out = AUDIO_DEVICE_OUT_SPEAKER;
++    else
++        a->voice_out = 0;
++    if (!a->in_call) return;
++    apply_route(a->voice_stream[0], a->voice_out);
++    apply_route(a->voice_stream[1], a->voice_out ? AUDIO_DEVICE_IN_BUILTIN_MIC : 0);
++    voice_adc(a, false);
++}
++
++static void voice_stop(struct audio_device *a)
++{
++    voice_ctl(a, "Modem Call Switch", 0);
++    a->in_call = false;
++    for (int i = 1; i >= 0; i--) {
++        if (a->voice_pcm[i]) pcm_close(a->voice_pcm[i]);
++        if (a->voice_stream[i]) release_stream(a->voice_stream[i]);
++        a->voice_pcm[i] = NULL;
++        a->voice_stream[i] = NULL;
++    }
++    voice_adc(a, true);
++}
++
++static int voice_start(struct audio_device *a)
++{
++    struct pcm_config cfg = { .channels = 2, .rate = 48000, .period_size = 240,
++                              .period_count = 4, .format = PCM_FORMAT_S16_LE };
++    struct mixer_ctl *c = mixer_get_ctl_by_name(get_mixer(a->cm), "STO1 ADC Capture Switch");
++    if (!c || mixer_ctl_get_num_values(c) != 2) return -ENODEV;
++    for (unsigned i = 0; i < 2; i++) {
++        a->saved_adc[i] = mixer_ctl_get_value(c, i);
++        if (a->saved_adc[i] < 0) return -EIO;
++    }
++    for (int i = 0; i < 2; i++) {
++        a->voice_stream[i] = get_named_stream(a->cm, i ? "voice-in" : "voice-out");
++        if (!a->voice_stream[i]) goto fail;
++        struct pcm *p = pcm_open(a->voice_stream[i]->card_number, 0,
++                                  i ? PCM_IN : PCM_OUT, &cfg);
++        if (p && pcm_is_ready(p)) {
++            a->voice_pcm[i] = p;
++            if (pcm_prepare(p)) goto fail;
++        } else {
++            /* The primary stream may already own the same PCM. */
++            bool busy = p && strstr(pcm_get_error(p), "busy");
++            if (p) pcm_close(p);
++            if (!busy) goto fail;
++        }
++    }
++    a->in_call = true;
++    voice_route(a, a->voice_out);
++    if (voice_adc(a, false) || voice_ctl(a, "Modem Playback Volume", a->voice_level)
++            || voice_ctl(a, "Modem Call Switch", 1)) goto fail;
++    return 0;
++fail:
++    ALOGE("Cannot prepare SM-T585 modem audio");
++    voice_stop(a);
++    return -EIO;
++}
++
+ static int out_set_parameters(struct audio_stream *stream, const char *kvpairs)
+ {
+     ALOGV("+out_set_parameters(%p) '%s'", stream, kvpairs);
+@@ -375,6 +464,7 @@
+ 
+     if (ret >= 0) {
+         apply_route(out->hw, v);
++        voice_route(adev, v);
+     }
+ 
+     stream_invoke_usecases(out->hw, kvpairs);
+@@ -2371,7 +2461,13 @@
+ 
+ static int adev_set_voice_volume(struct audio_hw_device *dev, float volume)
+ {
+-    return 0;
++    struct audio_device *a = (struct audio_device *)dev;
++    if (!(volume >= 0 && volume <= 1)) return -EINVAL;
++    pthread_mutex_lock(&a->lock);
++    a->voice_level = (int)(volume * 7 + 0.5f);
++    int ret = a->in_call ? voice_ctl(a, "Modem Playback Volume", a->voice_level) : 0;
++    pthread_mutex_unlock(&a->lock);
++    return ret;
+ }
+ 
+ static int adev_set_master_volume(struct audio_hw_device *dev, float volume)
+@@ -2381,16 +2477,26 @@
+ 
+ static int adev_set_mode(struct audio_hw_device *dev, audio_mode_t mode)
+ {
+-    return 0;
++    struct audio_device *a = (struct audio_device *)dev;
++    int ret = 0;
++    pthread_mutex_lock(&a->lock);
++    if (a->voice_supported && a->in_call != (mode == AUDIO_MODE_IN_CALL)) {
++        if (mode == AUDIO_MODE_IN_CALL) ret = voice_start(a);
++        else voice_stop(a);
++    }
++    pthread_mutex_unlock(&a->lock);
++    return ret;
+ }
+ 
+ static int adev_set_mic_mute(struct audio_hw_device *dev, bool state)
+ {
+-    struct audio_device *adev = (struct audio_device *)dev;
+-
+-    adev->mic_mute = state;
+-
+-    return 0;
++    struct audio_device *a = (struct audio_device *)dev;
++    pthread_mutex_lock(&a->lock);
++    a->mic_mute = state;
++    int ret = a->in_call ? voice_adc(a, false) : 0;
++    if (ret && state) voice_stop(a);
++    pthread_mutex_unlock(&a->lock);
++    return ret;
+ }
+ 
+ static int adev_get_mic_mute(const struct audio_hw_device *dev, bool *state)
+@@ -2425,6 +2531,7 @@
+ {
+     struct audio_device *adev = (struct audio_device *)device;
+ 
++    if (adev->in_call) voice_stop(adev);
+     free_audio_config(adev->cm);
+ 
+     free(device);
+@@ -2481,6 +2588,10 @@
+ 
+     adev->global_stream = get_named_stream(adev->cm, "global");
+ 
++    adev->voice_supported = is_named_stream_defined(adev->cm, "voice-out")
++        && is_named_stream_defined(adev->cm, "voice-in");
++    adev->voice_level = 2;
++    adev->voice_out = AUDIO_DEVICE_OUT_SPEAKER;
+     *device = &adev->hw_device.common;
+ 
+ #ifdef ENABLE_STHAL_STREAMS
