@@ -2,7 +2,7 @@
 
 **Samsung SM-T585** · `gtaxllte` · Android 17 · Linux 7.3.10 · Unofficial
 
-[Download December 19 build · Linux 7.3.9](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
+[Download](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261219) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
 
 ## Sources and thanks
 
