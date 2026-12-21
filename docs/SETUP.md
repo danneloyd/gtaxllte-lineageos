@@ -49,11 +49,11 @@ again afterwards.
 
 ## 3. Kernel and vendor files
 
-Pass a local clone of [the Samsung kernel mirror](https://github.com/Exynos7870-labs/android_kernel_samsung_exynos7870) containing commit b8027e71ae0ca89719bb9a5fdc23956a9daaf2b4. The helper applies the Linux 7.3.9 update and LTE patches, then verifies the GNSS firmware.
+Pass a local clone of [the Samsung kernel mirror](https://github.com/Exynos7870-labs/android_kernel_samsung_exynos7870) containing commit b8027e71ae0ca89719bb9a5fdc23956a9daaf2b4. The helper applies the Linux 7.3.10 update and LTE patches, then verifies the GNSS firmware.
 
 ```sh
 cd "$TOP"
-sh "$REPO/tools/prepare-739.sh" "$HOME/android_kernel_samsung_exynos7870"
+sh "$REPO/tools/prepare-7310.sh" "$HOME/android_kernel_samsung_exynos7870"
 cd device/samsung/gtaxllte
 ./extract-files.py /path/to/extracted-files
 ```

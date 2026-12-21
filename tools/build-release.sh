@@ -14,8 +14,7 @@
 #   gtaxllte-boot.img                BOOT: the loader with kernel, DTB, ramdisk
 #   gtaxllte-recovery.img            RECOVERY: the loader with the recovery
 #   gtaxllte-repartition.zip         once, before the first install
-#   gtaxllte-losNN-install.zip       install and update, signed (NN: the
-#                                     LineageOS major version)
+#   lineage-<version>.zip          signed full OTA with addon.d support
 #   gtaxllte-revert-to-factory.zip   back to the factory partition table
 #   gtaxllte-odin-AP.tar.md5         both images for Odin's AP slot
 #   SHA256SUMS
@@ -62,10 +61,9 @@ STRAY=$(unzip -Z1 "$TF" | grep -E '^(SYSTEM|SYSTEM_EXT|PRODUCT|VENDOR|ODM)/[^/].
 done)
 [ -z "$STRAY" ] || { echo "$STRAY" >&2; die "files no package declares: m installclean, then m target-files-package otatools"; }
 
-# the install package carries the LineageOS major version in its name
-LOS=$(sed -n 's/^ro.lineage.build.version=\([0-9]*\)\..*/\1/p' "$OUT/product/etc/build.prop")
-[ -n "$LOS" ] || die "no ro.lineage.build.version in $OUT/product/etc/build.prop"
-INSTALL_ZIP=gtaxllte-los$LOS-install.zip
+VERSION=$(sed -n 's/^ro.lineage.version=//p' "$OUT/product/etc/build.prop")
+[[ $VERSION =~ ^24[.]0-[0-9]{8}-UNOFFICIAL-gtaxllte$ ]] || die "unexpected version: $VERSION"
+INSTALL_ZIP=lineage-$VERSION.zip
 
 mkdir -p "$R"
 [ -z "$(ls -A "$R")" ] || die "use an empty output directory"
@@ -73,6 +71,7 @@ T=$(mktemp -d "${TMPDIR:-/tmp}/gtaxl-release.XXXXXX"); trap 'rm -rf "$T"' EXIT
 
 # as on the wiki's signing page (signing_builds), with this build's keys;
 # PATH and the releasetools come from the tree's host output
+export PYTHONDONTWRITEBYTECODE=1
 export PATH=$TOP/out/host/linux-x86/bin:$PATH
 K=$(cd "$TOP" && realpath "$KEYS")
 ( cd "$T"
@@ -89,9 +88,13 @@ for key in "$K"/com.*.pk8; do
 done
 ( cd "$TOP" && sign_target_files_apks "${args[@]}" "$T/unsigned.zip" "$T/signed-target_files.zip" ) \
 	> "$R/sign.log" 2>&1 || { tail -20 "$R/sign.log" >&2; die "sign_target_files_apks failed, see $R/sign.log"; }
-( cd "$TOP" && ota_from_target_files -k "$KEYS/releasekey" --block \
+( cd "$TOP" && ota_from_target_files -k "$KEYS/releasekey" --block --backup=true \
 	"$T/signed-target_files.zip" "$R/$INSTALL_ZIP" ) \
 	> "$R/ota.log" 2>&1 || { tail -20 "$R/ota.log" >&2; die "ota_from_target_files failed, see $R/ota.log"; }
+if [ -n "${SIGNED_TARGET_FILES:-}" ]; then
+    [ ! -e "$SIGNED_TARGET_FILES" ] || die "signed target already exists"
+    ln "$T/signed-target_files.zip" "$SIGNED_TARGET_FILES" || cp "$T/signed-target_files.zip" "$SIGNED_TARGET_FILES"
+fi
 unzip -p "$T/signed-target_files.zip" IMAGES/recovery.img > "$R/gtaxllte-recovery.img"
 unzip -p "$T/signed-target_files.zip" IMAGES/boot.img > "$R/gtaxllte-boot.img"
 TOP="$TOP" KEY="$K/releasekey" \
