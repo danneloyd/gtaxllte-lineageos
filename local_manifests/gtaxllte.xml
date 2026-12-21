@@ -5,10 +5,10 @@
            remote="github" revision="0682c95d9bf186acc7dd7437b2281c2cee19e465" />
   <project path="hardware/samsung" name="LineageOS/android_hardware_samsung"
            remote="github" revision="lineage-24.0" />
-  <project path="kernel/mainline/exynos7870-mainline" name="alessandro-fontana/linux-exynos7870"
+  <project path="kernel/mainline/exynos7870-mainline" name="danneloyd/linux-exynos7870"
            remote="github" revision="405038d55f42f9389d614bd2060851ac3561141e" upstream="gtaxlwifi/7.3" clone-depth="1" />
-  <project path="external/gtaxl-loader" name="alessandro-fontana/android_external_gtaxl-loader"
-           remote="github" revision="lineage-24.0" />
+  <project path="external/gtaxl-loader" name="danneloyd/android_external_gtaxl-loader"
+           remote="github" revision="f9ee61536600a9e774a937e6a855cd44c74b8887" upstream="lineage-24.0" />
 
   <!-- Mainline device dependencies (also in the device tree's lineage.dependencies) -->
   <project path="device/mainline/common" name="LineageOS/android_device_mainline_common"
@@ -44,6 +44,6 @@
        as device/mainline/common/optional/camera-provider-hal_libcamera
        expects, and this device's commits on top. -->
   <remove-project name="platform/external/libcamera" />
-  <project path="external/libcamera" name="alessandro-fontana/android_external_libcamera"
-           remote="github" revision="lineage-24.0" />
+  <project path="external/libcamera" name="danneloyd/android_external_libcamera"
+           remote="github" revision="95f6b20d917be23759710c1f85a6f2deab106e0a" upstream="lineage-24.0" />
 </manifest>
