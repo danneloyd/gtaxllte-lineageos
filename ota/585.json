@@ -1,16 +1,16 @@
 [
   {
-    "datetime": 1797858518,
+    "datetime": 1797966498,
     "type": "unofficial",
     "version": "24.0",
     "files": [
       {
-        "filename": "lineage-24.0-20261221-UNOFFICIAL-gtaxllte.zip",
-        "size": 1014711946,
-        "sha256": "ccbc55405dc70affb0ed3b07f3eb7c3aae26f22bef94010dd0e4477c065337f9",
+        "filename": "lineage-24.0-20261222-UNOFFICIAL-gtaxllte.zip",
+        "size": 1015330064,
+        "sha256": "11b046be986ce8aa7ecc7bcf800edcf2de794fb3bd2e654713b39a7b385d321e",
         "os_patch_level": "2026-12-01",
         "os_sdk_level": 37,
-        "url": "https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261221/lineage-24.0-20261221-UNOFFICIAL-gtaxllte.zip"
+        "url": "https://github.com/danneloyd/gtaxllte-lineageos/releases/download/lineage-24.0-20261222/lineage-24.0-20261222-UNOFFICIAL-gtaxllte.zip"
       }
     ]
   }
