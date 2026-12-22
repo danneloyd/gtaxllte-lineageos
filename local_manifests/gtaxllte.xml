@@ -2,13 +2,13 @@
 <manifest>
   <!-- This device -->
   <project path="device/samsung/gtaxllte" name="danneloyd/android_device_samsung_gtaxllte"
-           remote="github" revision="0682c95d9bf186acc7dd7437b2281c2cee19e465" />
+           remote="github" revision="fc2797416cccc70469475662a6b409a281b29749" />
   <project path="hardware/samsung" name="LineageOS/android_hardware_samsung"
            remote="github" revision="lineage-24.0" />
   <project path="kernel/mainline/exynos7870-mainline" name="danneloyd/linux-exynos7870"
            remote="github" revision="405038d55f42f9389d614bd2060851ac3561141e" upstream="gtaxlwifi/7.3" clone-depth="1" />
   <project path="external/gtaxl-loader" name="danneloyd/android_external_gtaxl-loader"
-           remote="github" revision="f9ee61536600a9e774a937e6a855cd44c74b8887" upstream="lineage-24.0" />
+           remote="github" revision="23016545d0bd88d1afcc40ebe099f1012e1aa9ea" upstream="lineage-24.0" />
 
   <!-- Mainline device dependencies (also in the device tree's lineage.dependencies) -->
   <project path="device/mainline/common" name="LineageOS/android_device_mainline_common"
