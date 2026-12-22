@@ -1,6 +1,6 @@
 # Install LineageOS 24.0 · SM-T585 LTE
 
-Tested on **rev06 · 16 GB**. For updates use **Settings → System → Updater**. If you have Google apps on the December 19 build, install the ZRAM-enabled recovery first. Skip repartitioning when updating.
+Tested on **rev06 · 16 GB**. For updates use **Settings → System → Updater**. Skip repartitioning when updating.
 
 > First installation erases internal storage. Back up your data and EFS. Flash at your own risk. I am not responsible for damage or data loss.
 
