@@ -4,8 +4,6 @@
 
 [Download](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261222) · [Installation](docs/INSTALL.md) · [Device tree](https://github.com/danneloyd/android_device_samsung_gtaxllte/tree/lineage-24.0) · [Build guide](docs/SETUP.md)
 
-Both CPU clusters can reach **1.69 GHz** on compatible units. This experimental overclock exceeds Samsung’s enabled limit. See the [release notes](https://github.com/danneloyd/gtaxllte-lineageos/releases/tag/lineage-24.0-20261222) before updating.
-
 ## Sources and thanks
 
 Built on [Alessandro Fontana’s SM-T580 port](https://github.com/alessandro-fontana/gtaxlwifi-lineageos) and the work of [LineageOS](https://github.com/LineageOS) and [Exynos7870-labs](https://github.com/Exynos7870-labs).
