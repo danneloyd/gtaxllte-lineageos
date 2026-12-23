@@ -33,6 +33,10 @@ Download the [ROM](https://github.com/danneloyd/gtaxllte-lineageos/releases/down
 adb sideload gtaxllte-repartition.zip
 ```
 
+**Required after repartitioning:** Select **Advanced → Reboot to recovery**, even if the installer says no reboot is needed.
+
+Once Lineage Recovery restarts, select **Apply update → Apply from ADB** again and sideload the ROM.
+
 ```sh
 adb sideload lineage-24.0-20261222-UNOFFICIAL-gtaxllte.zip
 ```
