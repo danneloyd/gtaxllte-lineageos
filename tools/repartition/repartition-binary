@@ -55,7 +55,7 @@ STATUS=$("$T/gtaxl/gtaxl-gpt" status "$T/gpt.bin" "$SECTORS"); RC=$?
 ui "Partition table: $STATUS"
 case $RC in
 0)	;;
-3)	ui "Already converted: nothing to do. Install LineageOS."; exit 0 ;;
+3)	ui "Already repartitioned. No changes made."; ui "Advanced -> Reboot to recovery"; ui "Then install LineageOS."; exit 0 ;;
 *)	die "partition table not recognised, nothing written" ;;
 esac
 
@@ -104,6 +104,7 @@ sleep 2
 	|| die "the kernel still sees the old partitions. The new table is written: reboot to the recovery and install LineageOS"
 
 ui ""
-ui "Done! Now install LineageOS:"
-ui "Apply update -> Apply from ADB, no reboot needed."
+ui "Done! Reboot to recovery before installing LineageOS."
+ui "Advanced -> Reboot to recovery"
+ui "After reboot: Apply update -> Apply from ADB"
 exit 0
